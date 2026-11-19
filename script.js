@@ -732,7 +732,7 @@ const curiosities = [
 
 // Card Templates
 const createFeatureCard = (article) => `
-  <article class="feature-card searchable" data-category="${article.categorySlug}" style="--image: url('${article.image}')" data-search="${article.title} ${article.category} ${article.description}" onclick="location.href='${article.link}'" style="cursor:pointer">
+  <article class="feature-card searchable" data-category="${article.categorySlug}" style="--image: url('${article.image}')" data-search="${article.title} ${article.category} ${article.description}" onclick="if(!event.target.closest('a'))location.href='${article.link}'">
     <div class="card-content">
       <span class="tag">${article.category}</span>
       <h3><a href="${article.link}">${article.title}</a></h3>
@@ -741,7 +741,7 @@ const createFeatureCard = (article) => `
   </article>`;
 
 const createRecentCard = (article) => `
-  <article class="recent-card searchable" data-category="${article.categorySlug}" data-search="${article.title} ${article.category} ${article.description}" onclick="location.href='${article.link}'" style="cursor:pointer">
+  <article class="recent-card searchable" data-category="${article.categorySlug}" data-search="${article.title} ${article.category} ${article.description}" onclick="if(!event.target.closest('a'))location.href='${article.link}'">
     <img src="${article.image}" alt="Imagem ilustrativa para: ${article.title}" loading="lazy" />
     <div>
       <span class="tag">${article.category}</span>
@@ -752,8 +752,8 @@ const createRecentCard = (article) => `
   </article>`;
 
 const createPopularCard = (article, index) => `
-  <article class="popular-card searchable" data-category="${article.categorySlug}" data-search="${article.title} ${article.category} ${article.description}" onclick="location.href='${article.link}'" style="cursor:pointer">
-    <span class="popular-number">0${index + 1}</span>
+  <article class="popular-card searchable" data-category="${article.categorySlug}" data-search="${article.title} ${article.category} ${article.description}" onclick="if(!event.target.closest('a'))location.href='${article.link}'">
+    <span class="popular-number">${String(index + 1).padStart(2, '0')}</span>
     <div>
       <span class="tag">${article.category}</span>
       <h3><a href="${article.link}">${article.title}</a></h3>
@@ -781,8 +781,8 @@ function renderHomeFeatured(category = 'all') {
     // 6 artigos selecionados com cara nova e grande impacto
     items = featuredArticleIds.map((id) => articles.find((a) => a.id === id)).filter(Boolean);
   } else {
-    // Limita aos 5 artigos da categoria no index mantendo a home leve e objetiva
-    items = articles.filter((a) => a.categorySlug === category).slice(0, 5);
+    // Limita aos 6 artigos da categoria no index mantendo a grade 3x2 equilibrada
+    items = articles.filter((a) => a.categorySlug === category).slice(0, 6);
   }
   featuredGrid.innerHTML = items.map(createFeatureCard).join('');
 }
