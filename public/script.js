@@ -1035,14 +1035,171 @@ if (surpriseBtn) {
   rollRandomFact();
 }
 
-// Botões "🎲 Curiosidade" na barra de navegação levam até a caixa de surpresa
+// Modal global de Curiosidade Aleatória para páginas sem a caixa #curiosidade-aleatoria
+let surpriseModalEl = null;
+let lastModalSurpriseIndex = -1;
+
+function getPathPrefix() {
+  return /\/(artigos|noticias)\//.test(window.location.pathname) ? '../' : '';
+}
+
+function resolveRelativeLink(link) {
+  if (!link || /^(https?:|mailto:|tel:|#|\/)/.test(link)) return link;
+  const prefix = getPathPrefix();
+  if (!prefix) return link;
+  return link.startsWith('../') ? link : `${prefix}${link}`;
+}
+
+function ensureSurpriseModal() {
+  if (surpriseModalEl) return surpriseModalEl;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'surprise-modal-overlay';
+  overlay.id = 'surprise-global-modal';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.setAttribute('aria-labelledby', 'surprise-modal-title');
+
+  overlay.innerHTML = `
+    <div class="surprise-modal-box">
+      <div class="surprise-modal-top">
+        <div class="surprise-modal-kicker" id="surprise-modal-title">
+          <span>🎲 Curiosidade Aleatória</span>
+          <span aria-hidden="true">•</span>
+          <span class="surprise-modal-cat" id="surprise-modal-cat"></span>
+        </div>
+        <button class="modal-close-btn" type="button" id="surprise-modal-close" aria-label="Fechar curiosidade">✕</button>
+      </div>
+      <p class="surprise-modal-fact" id="surprise-modal-fact"></p>
+      <div class="surprise-modal-actions">
+        <button class="surprise-btn" type="button" id="surprise-modal-reroll">🎲 Sortear outra</button>
+        <button class="surprise-modal-copy" type="button" id="surprise-modal-copy">📋 Copiar fato</button>
+      </div>
+      <div class="surprise-modal-footer">
+        <a class="surprise-link" id="surprise-modal-link" href="#">Explorar artigo completo →</a>
+        <span class="surprise-modal-hint">Pressione ESC para fechar</span>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  surpriseModalEl = overlay;
+
+  const closeBtn = overlay.querySelector('#surprise-modal-close');
+  const rerollBtn = overlay.querySelector('#surprise-modal-reroll');
+  const copyBtn = overlay.querySelector('#surprise-modal-copy');
+
+  closeBtn.addEventListener('click', closeSurpriseModal);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeSurpriseModal();
+  });
+
+  rerollBtn.addEventListener('click', () => {
+    rollModalFact(true);
+  });
+
+  copyBtn.addEventListener('click', () => {
+    const factEl = overlay.querySelector('#surprise-modal-fact');
+    const text = factEl ? factEl.textContent.replace(/^"|"$/g, '').trim() : '';
+    if (!text) return;
+
+    const showCopied = () => {
+      copyBtn.textContent = '✓ Copiado!';
+      setTimeout(() => {
+        copyBtn.textContent = '📋 Copiar fato';
+      }, 1800);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(`${text} — Curiosidades Incríveis`).then(showCopied).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = `${text} — Curiosidades Incríveis`;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showCopied();
+      } catch (err) {
+        // Ignora falha de área de transferência
+      }
+      document.body.removeChild(ta);
+    }
+  });
+
+  return overlay;
+}
+
+function rollModalFact(animate = false) {
+  if (!surpriseModalEl || !Array.isArray(curiosities) || curiosities.length === 0) return;
+
+  let newIndex;
+  do {
+    newIndex = Math.floor(Math.random() * curiosities.length);
+  } while (newIndex === lastModalSurpriseIndex && curiosities.length > 1);
+  lastModalSurpriseIndex = newIndex;
+
+  const item = curiosities[newIndex];
+  const catEl = surpriseModalEl.querySelector('#surprise-modal-cat');
+  const factEl = surpriseModalEl.querySelector('#surprise-modal-fact');
+  const linkEl = surpriseModalEl.querySelector('#surprise-modal-link');
+
+  const applyContent = () => {
+    if (catEl) catEl.textContent = `${item.icon} ${item.category}`;
+    if (factEl) factEl.textContent = `"${item.fact}"`;
+    if (linkEl) {
+      linkEl.href = resolveRelativeLink(item.articleLink);
+      linkEl.textContent = `Explorar artigo em ${item.category} →`;
+    }
+  };
+
+  if (animate && factEl) {
+    factEl.style.opacity = '0';
+    factEl.style.transform = 'translateY(4px)';
+    setTimeout(() => {
+      applyContent();
+      factEl.style.opacity = '1';
+      factEl.style.transform = 'translateY(0)';
+    }, 150);
+  } else {
+    applyContent();
+  }
+}
+
+function openSurpriseModal() {
+  const overlay = ensureSurpriseModal();
+  rollModalFact(false);
+  overlay.classList.add('is-open');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  const rerollBtn = overlay.querySelector('#surprise-modal-reroll');
+  if (rerollBtn) rerollBtn.focus();
+}
+
+function closeSurpriseModal() {
+  if (!surpriseModalEl) return;
+  surpriseModalEl.classList.remove('is-open');
+  surpriseModalEl.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+
+// Botões "🎲 Curiosidade" na barra de navegação funcionam em TODAS as páginas
 document.querySelectorAll('.nav-surprise-btn, .drawer-surprise-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (e) => {
     const box = document.querySelector('#curiosidade-aleatoria');
     if (box) {
+      e.preventDefault();
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
       rollRandomFact();
       closeMobileDrawer();
+    } else {
+      e.preventDefault();
+      closeMobileDrawer();
+      openSurpriseModal();
     }
   });
 });
@@ -1879,10 +2036,44 @@ if (searchPanel) {
   });
 }
 
-// Fecha ao apertar a tecla Escape
+// Atalhos de teclado globais: Escape (fecha busca/modal), Ctrl+K / Cmd+K e "/" (abre busca)
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && searchPanel && searchPanel.classList.contains('is-open')) {
-    closeSearch();
+  if (e.key === 'Escape') {
+    if (surpriseModalEl && surpriseModalEl.classList.contains('is-open')) {
+      closeSurpriseModal();
+      return;
+    }
+    if (searchPanel && searchPanel.classList.contains('is-open')) {
+      closeSearch();
+      return;
+    }
+  }
+
+  const target = e.target;
+  const isTypingField = target && (
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT' ||
+    target.isContentEditable
+  );
+
+  const isCtrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+  const isSlash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingField;
+
+  if ((isCtrlK || isSlash) && searchPanel) {
+    e.preventDefault();
+    if (surpriseModalEl && surpriseModalEl.classList.contains('is-open')) {
+      closeSurpriseModal();
+    }
+    if (typeof closeNavExplore === 'function') closeNavExplore();
+    searchPanel.classList.add('is-open');
+    searchPanel.setAttribute('aria-hidden', 'false');
+    searchTriggers.forEach((t) => t.setAttribute('aria-expanded', 'true'));
+    document.body.classList.add('search-open');
+    if (searchInput) {
+      searchInput.focus();
+      searchInput.select();
+    }
   }
 });
 
@@ -2055,27 +2246,59 @@ document.addEventListener('keydown', (event) => {
 // =========================================================
 // FILTRO DINÂMICO DE CATEGORIAS EM ARTIGOS.HTML
 // =========================================================
+function normalizeCategorySlug(str) {
+  return (str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+const ARTICLE_CATEGORY_LABELS = {
+  ciencia: 'Ciência',
+  espaco: 'Espaço',
+  historia: 'História',
+  tecnologia: 'Tecnologia',
+  animais: 'Animais',
+  mundo: 'Mundo'
+};
+
 function filterArticlesPage(catSlug) {
   const cards = document.querySelectorAll('.articles-grid .article-card, .featured-article');
   const pills = document.querySelectorAll('.category-bar .category-pill');
+  const countLabel = document.getElementById('articles-count-label');
+  const normalizedTarget = normalizeCategorySlug(catSlug);
 
   pills.forEach((p) => {
     const href = p.getAttribute('href') || '';
-    if ((!catSlug && (href.endsWith('artigos.html') || href === '#')) || (catSlug && href.includes(`categoria=${catSlug}`))) {
+    if ((!normalizedTarget && (href.endsWith('artigos.html') || href === '#')) || (normalizedTarget && href.includes(`categoria=${normalizedTarget}`))) {
       p.classList.add('active');
     } else {
       p.classList.remove('active');
     }
   });
 
+  let visibleCount = 0;
   cards.forEach((card) => {
-    const cat = (card.dataset.category || card.querySelector('.card-category')?.textContent || card.querySelector('.article-category')?.textContent || '').toLowerCase();
-    if (!catSlug || cat.includes(catSlug.toLowerCase())) {
+    const rawCat = card.dataset.category || card.querySelector('.card-category')?.textContent || card.querySelector('.article-category')?.textContent || '';
+    const cat = normalizeCategorySlug(rawCat);
+    if (!normalizedTarget || cat.includes(normalizedTarget)) {
       card.style.display = '';
+      visibleCount += 1;
     } else {
       card.style.display = 'none';
     }
   });
+
+  if (countLabel) {
+    const suffix = visibleCount === 1 ? 'artigo' : 'artigos';
+    if (normalizedTarget) {
+      const catName = ARTICLE_CATEGORY_LABELS[normalizedTarget] || normalizedTarget;
+      countLabel.textContent = `${visibleCount} ${suffix} em ${catName}`;
+    } else {
+      countLabel.textContent = `${visibleCount} ${suffix}`;
+    }
+  }
 }
 
 const categoryPills = document.querySelectorAll('.category-bar .category-pill');
@@ -2102,8 +2325,8 @@ if (categoryPills.length > 0) {
 
 const urlParams = new URLSearchParams(window.location.search);
 const catParam = urlParams.get('categoria');
-if (catParam) {
-  filterArticlesPage(catParam);
+if (catParam || document.querySelector('.articles-grid')) {
+  filterArticlesPage(catParam || '');
 }
 
 // =========================================================

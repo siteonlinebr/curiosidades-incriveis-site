@@ -43,7 +43,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=3.1.0">
+  <link rel="stylesheet" href="style.css?v=3.4.0">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("ci-theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <script type="application/ld+json">
   {
@@ -251,16 +260,19 @@
           <p>Encontre uma nova curiosidade para descobrir hoje.</p>
         </div>
 
-        <div class="category-bar" aria-label="Categorias de artigos">
-          <a class="category-pill active" href="artigos.html">Todos</a>
-          <a class="category-pill" href="artigos.html?categoria=animais">Animais</a>
-          <a class="category-pill" href="artigos.html?categoria=ciencia">Ciência</a>
-          <a class="category-pill" href="artigos.html?categoria=tecnologia">Tecnologia</a>
-          <a class="category-pill" href="artigos.html?categoria=historia">História</a>
-          <a class="category-pill" href="artigos.html?categoria=mundo">Mundo</a>
+        <div class="catalog-toolbar">
+          <div class="category-bar" aria-label="Categorias de artigos">
+            <a class="category-pill active" href="artigos.html">Todos</a>
+            <a class="category-pill" href="artigos.html?categoria=animais">Animais</a>
+            <a class="category-pill" href="artigos.html?categoria=ciencia">Ciência</a>
+            <a class="category-pill" href="artigos.html?categoria=tecnologia">Tecnologia</a>
+            <a class="category-pill" href="artigos.html?categoria=historia">História</a>
+            <a class="category-pill" href="artigos.html?categoria=mundo">Mundo</a>
+          </div>
+          <span class="articles-count-label" id="articles-count-label" aria-live="polite">40 artigos</span>
         </div>
 
-        <article class="featured-article searchable" data-search="O Que Aconteceria se Você Caísse em um Buraco Negro? A Física da Espaguetificação Ciência">
+        <article class="featured-article searchable" data-category="ciencia" data-search="O Que Aconteceria se Você Caísse em um Buraco Negro? A Física da Espaguetificação Ciência">
 
           <a class="featured-image" href="artigos/o-que-acontece-ao-cair-buraco-negro-espaguetificacao.html">
             <img src="images/artigo-buraco-negro.jpg" alt="Simulação de buraco negro supermassivo com disco de acreção">
@@ -1375,7 +1387,7 @@
     </div>
 
     <div class="container footer-bottom">
-      <span>© 2026 Curiosidades Incríveis • ✦ Fatos Verificados</span>
+      <span>© <span id="year">2026</span> Curiosidades Incríveis • ✦ Fatos Verificados</span>
       <span>Feito para quem gosta de descobrir.</span>
     </div>
   </footer>
@@ -1425,6 +1437,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=3.2.0"></script>
+  <script src="script.js?v=3.4.0"></script>
 </body>
 </html>
